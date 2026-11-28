@@ -106,7 +106,9 @@ async function runWithButton(button, action) {
         showToast(error.message, true);
     } finally {
         button.disabled = false;
-        button.innerHTML = originalContent;
+        if (button.textContent === "Aguarde...") {
+            button.innerHTML = originalContent;
+        }
         validateBettingForm();
     }
 }
