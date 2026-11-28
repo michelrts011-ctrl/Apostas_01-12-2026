@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apostas das Lutas 🥊</title>
+<style>
+:root{--bg:#fff;--card:#f3f3f6;--tx:#17171c;--mut:#666;--ac:#d62828;--bd:#d8d8e0;--ok:#1f9d55}
+@media (prefers-color-scheme:dark){:root{--bg:#121216;--card:#1c1c23;--tx:#f2f2f5;--mut:#9a9aa5;--bd:#32323c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;line-height:1.4}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:10px;cursor:pointer}
+button.on,button.main{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+button.win{background:var(--ok);border-color:var(--ok);color:#fff}
+input{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px;color:var(--mut)}
+.pick{display:flex;gap:8px;align-items:stretch}.pick button,.pick input{flex:1;margin:0}
+.vs{align-self:center;color:var(--mut);font-weight:700}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+.small{font-size:13px;color:var(--mut)}
+.hide{display:none}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--ok);color:#fff}
+.badge.off{background:var(--ac)}
+.msg{text-align:center;margin:10px 0;font-weight:600}
+.err{color:var(--ac)}.good{color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+<h1>🥊 Apostas das Lutas</h1>
+<p class="sub">Só pra zoar. 1 ponto por vencedor acertado.</p>
+<div style="text-align:center;margin-bottom:14px"><span id="status" class="badge">...</span></div>
+
+<div class="tabs">
+  <button id="t1" class="on" onclick="tab(1)">Apostar</button>
+  <button id="t2" onclick="tab(2)">Ranking</button>
+  <button id="t3" onclick="tab(3)">Admin</button>
+</div>
+
+<section id="s1">
+  <div id="formAposta">
+    <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="off">
+    <input id="pin" placeholder="PIN de 4 números (você escolhe)" inputmode="numeric" maxlength="4" type="password">
+    <p class="small">O PIN protege sua aposta: pra mudar de ideia, use o mesmo nome e PIN.</p>
+    <div id="lutas"></div>
+    <button class="main" style="width:100%" onclick="apostar()">Confirmar aposta</button>
+  </div>
+  <div id="msgA" class="msg"></div>
+</section>
+
+<section id="s2" class="hide">
+  <div class="card" id="rank">Carregando...</div>
+</section>
+
+<section id="s3" class="hide">
+  <div id="loginAdm">
+    <input id="admpw" type="password" placeholder="Senha de admin">
+    <button class="main" style="width:100%" id="btnAdm" onclick="entrarAdmin()">Entrar</button>
+    <p class="small" id="dicaAdm"></p>
+  </div>
+  <div id="painel" class="hide">
+    <div class="card"><h3>Apostas</h3>
+      <button id="btnOpen" class="main" style="width:100%" onclick="alternaApostas()"></button></div>
+    <div class="card"><h3>Lutadores</h3><div id="editF"></div>
+      <button style="width:100%" onclick="salvaLutadores()">Salvar nomes</button></div>
+    <div class="card"><h3>Quem venceu?</h3><div id="venc"></div></div>
+    <div class="card"><h3>Remover participante</h3>
+      <input id="delNome" placeholder="Nome exato"><button style="width:100%" onclick="removeP()">Remover</button></div>
+  </div>
+  <div id="msgAdm" class="msg"></div>
+</section>
+</main>
+
+<script>
+const URL_API="https://uhqmtwukwesrlvephogk.supabase.co";
+const KEY="sb_publishable_Xgem7sG62eYmoE6UjDMWIA_wPO6eHg-";
+let S=null, picks={}, adm=null;
+
+async function rpc(fn,args){
+  const r=await fetch(`${URL_API}/rest/v1/rpc/${fn}`,{method:"POST",
+    headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(args||{})});
+  return r.json();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+function say(id,t,cls){const e=$(id);e.textContent=t;e.className="msg "+(cls||"")}
+
+function tab(n){
+  [1,2,3].forEach(i=>{$("s"+i).classList.toggle("hide",i!==n);$("t"+i).classList.toggle("on",i===n)});
+  if(n===2)ranking();
+}
+
+async function carrega(){
+  S=await rpc("get_state");
+  $("status").textContent=S.betting_open?"Apostas abertas":"Apostas encerradas";
+  $("status").classList.toggle("off",!S.betting_open);
+  $("formAposta").classList.toggle("hide",!S.betting_open);
+  if(!S.betting_open)say("msgA","As apostas estão encerradas. Veja o ranking!");
+  desenhaLutas();
+  $("dicaAdm").textContent=S.admin_ready?"":"Primeiro acesso: a senha que você digitar vira a senha de admin.";
+  $("btnAdm").textContent=S.admin_ready?"Entrar":"Definir senha e entrar";
+  if(adm)desenhaAdmin();
+}
+
+function desenhaLutas(){
+  $("lutas").innerHTML=S.fights.map(f=>`<div class="card"><h3>Luta ${f.id}</h3><div class="pick">
+    <button class="${picks[f.id]==='a'?'on':''}" onclick="escolhe(${f.id},'a')">${esc(f.a)}</button><span class="vs">x</span>
+    <button class="${picks[f.id]==='b'?'on':''}" onclick="escolhe(${f.id},'b')">${esc(f.b)}</button></div></div>`).join("");
+}
+function escolhe(id,v){picks[id]=v;desenhaLutas()}
+
+async function apostar(){
+  const nome=$("nome").value.trim(), pin=$("pin").value;
+  const r=await rpc("place_bets",{p_name:nome,p_pin:pin,p_picks:picks});
+  if(r.ok){say("msgA","✅ Aposta registrada! Pra alterar, use o mesmo nome e PIN.","good");try{localStorage.setItem("nome",nome)}catch(e){}}
+  else say("msgA",r.error||"Erro ao apostar.","err");
+}
+
+async function ranking(){
+  const [R]=[await rpc("get_ranking")];
+  if(!S)await carrega();
+  if(!R.length){$("rank").innerHTML="<p class='small'>Ninguém apostou ainda.</p>";return}
+  const nome=(f,p)=>p?esc(p==='a'?f.a:f.b):"?";
+  $("rank").innerHTML="<h3>Ranking</h3>"+R.map((x,i)=>`<div class="row"><div><b>${["🥇","🥈","🥉"][i]||(i+1)+"º"} ${esc(x.name)}</b>
+    ${x.picks?`<div class="small">${S.fights.map(f=>nome(f,x.picks[f.id])).join(" · ")}</div>`:""}</div>
+    <b>${x.pts} pt${x.pts===1?"":"s"}</b></div>`).join("")+
+    (S.betting_open?"<p class='small'>Os palpites aparecem quando as apostas fecharem.</p>":"");
+}
+
+async function entrarAdmin(){
+  const pw=$("admpw").value;
+  const r=S.admin_ready?await rpc("admin_login",{p_pw:pw}):await rpc("admin_setup",{p_pw:pw});
+  if(!r.ok)return say("msgAdm",r.error,"err");
+  adm=pw;say("msgAdm","");$("loginAdm").classList.add("hide");$("painel").classList.remove("hide");
+  await carrega();
+}
+function desenhaAdmin(){
+  $("btnOpen").textContent=S.betting_open?"🔒 Encerrar apostas":"🔓 Reabrir apostas";
+  $("editF").innerHTML=S.fights.map(f=>`<div class="pick" style="margin-bottom:8px">
+    <input id="fa${f.id}" value="${esc(f.a)}"><span class="vs">x</span><input id="fb${f.id}" value="${esc(f.b)}"></div>`).join("");
+  $("venc").innerHTML=S.fights.map(f=>`<p class="small" style="margin:6px 0">Luta ${f.id}</p><div class="pick" style="margin-bottom:6px">
+    <button class="${f.winner==='a'?'win':''}" onclick="vencedor(${f.id},'${f.winner==='a'?'':'a'}')">${esc(f.a)}</button>
+    <button class="${f.winner==='b'?'win':''}" onclick="vencedor(${f.id},'${f.winner==='b'?'':'b'}')">${esc(f.b)}</button></div>`).join("")+
+    "<p class='small'>Toque de novo no vencedor para desmarcar.</p>";
+}
+async function admOp(fn,args,ok){
+  const r=await rpc(fn,{p_pw:adm,...args});
+  if(r.ok){say("msgAdm",ok,"good");await carrega()}else say("msgAdm",r.error||"Erro","err");
+}
+const alternaApostas=()=>admOp("admin_set_open",{p_open:!S.betting_open},"Atualizado!");
+const vencedor=(id,w)=>admOp("admin_set_winner",{p_fight:id,p_winner:w||null},"Resultado salvo!");
+const removeP=()=>admOp("admin_delete_player",{p_name:$("delNome").value},"Participante removido (se existia).");
+const salvaLutadores=()=>admOp("admin_set_fights",{p_fights:S.fights.map(f=>({id:f.id,a:$("fa"+f.id).value,b:$("fb"+f.id).value}))},"Nomes salvos!");
+
+try{const n=localStorage.getItem("nome");if(n)$("nome").value=n}catch(e){}
+carrega();
+setInterval(()=>{if(!$("s2").classList.contains("hide"))ranking();carrega()},10000);
+</script>
+</body>
+</html>
