@@ -1,78 +1,115 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Apostas das Lutas 🥊</title>
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#d62828">
+    <title>Apostas das Lutas 🥊</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/script.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>🥊 Apostas das Lutas</h1>
-    <p class="sub">Só pra zoar. 1 ponto por vencedor acertado.</p>
+    <div id="offline" class="hide">📡 Sem conexão. Tentando de novo...</div>
 
-    <div class="status-area">
-      <span id="status" class="badge">...</span>
-    </div>
+    <main>
+        <header>
+            <h1>🥊 Apostas das Lutas</h1>
+            <p class="sub">Só pra zoar · 1 ponto por vencedor acertado</p>
+            <span id="status" class="badge off">Carregando</span>
+        </header>
 
-    <div class="tabs">
-      <button id="t1" class="on" type="button">Apostar</button>
-      <button id="t2" type="button">Ranking</button>
-      <button id="t3" type="button">Admin</button>
-    </div>
+        <nav class="tabs" role="tablist">
+            <button id="t1" class="on" onclick="tab(1)">🎯 Apostar</button>
+            <button id="t2" onclick="tab(2)">🏆 Ranking</button>
+            <button id="t3" onclick="tab(3)">⚙️ Admin</button>
+        </nav>
 
-    <section id="s1">
-      <div id="formAposta">
-        <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="off">
-        <input id="pin" placeholder="PIN de 4 números (você escolhe)" inputmode="numeric" maxlength="4" type="password">
-        <p class="small">O PIN protege sua aposta: pra mudar de ideia, use o mesmo nome e PIN.</p>
+        <section id="s1">
+            <div id="loading1">
+                <div class="skel"></div>
+                <div class="skel"></div>
+                <div class="skel"></div>
+            </div>
 
-        <div id="lutas"></div>
-        <button id="btnApostar" class="main full-width" type="button">Confirmar aposta</button>
-      </div>
+            <div id="formAposta" class="hide fade">
+                <div class="card">
+                    <h3>Quem é você?</h3>
+                    <input id="nome" placeholder="Seu nome" maxlength="30"
+                        autocomplete="off" oninput="valida()">
+                    <input id="pin" placeholder="PIN de 4 números (você escolhe)"
+                        inputmode="numeric" maxlength="4" type="password"
+                        oninput="this.value=this.value.replace(/\D/g,'');valida()">
+                    <p class="small">
+                        O PIN protege sua aposta. Pra mudar de ideia, use o mesmo nome e PIN.
+                    </p>
+                    <button class="btn ghost" id="btnCarrega" onclick="carregaMinha()">
+                        ↩️ Carregar minha aposta
+                    </button>
+                </div>
 
-      <div id="msgA" class="msg"></div>
-    </section>
+                <div id="lutas"></div>
 
-    <section id="s2" class="hide">
-      <div class="card" id="rank">Carregando...</div>
-    </section>
+                <button class="btn main" id="btnApostar" onclick="apostar()" disabled>
+                    Confirmar aposta
+                </button>
+                <p class="small center" id="dica"></p>
+            </div>
 
-    <section id="s3" class="hide">
-      <div id="loginAdm">
-        <input id="admpw" type="password" placeholder="Senha de admin">
-        <button id="btnAdm" class="main full-width" type="button">Entrar</button>
-        <p id="dicaAdm" class="small"></p>
-      </div>
+            <div id="fechado" class="card center hide">
+                <h3>Apostas encerradas</h3>
+                <p>Veja como está o ranking na aba 🏆</p>
+            </div>
+        </section>
 
-      <div id="painel" class="hide">
-        <div class="card">
-          <h3>Apostas</h3>
-          <button id="btnOpen" class="main full-width" type="button"></button>
-        </div>
+        <section id="s2" class="hide">
+            <div id="resultados"></div>
+            <div class="card" id="rank">
+                <div class="skel"></div>
+            </div>
+        </section>
 
-        <div class="card">
-          <h3>Lutadores</h3>
-          <div id="editF"></div>
-          <button id="btnSalvarLutadores" class="full-width" type="button">Salvar nomes</button>
-        </div>
+        <section id="s3" class="hide">
+            <div id="loginAdm" class="card">
+                <h3>Área do organizador</h3>
+                <input id="admpw" type="password" placeholder="Senha de admin"
+                    onkeydown="if(event.key==='Enter')entrarAdmin()">
+                <button class="btn main" id="btnAdm" onclick="entrarAdmin()">
+                    Entrar
+                </button>
+                <p class="small" id="dicaAdm"></p>
+            </div>
 
-        <div class="card">
-          <h3>Quem venceu?</h3>
-          <div id="venc"></div>
-        </div>
+            <div id="painel" class="hide fade">
+                <div class="card">
+                    <h3>Apostas</h3>
+                    <button class="btn" id="btnOpen" onclick="alternaApostas()"></button>
+                </div>
 
-        <div class="card">
-          <h3>Remover participante</h3>
-          <input id="delNome" placeholder="Nome exato">
-          <button id="btnRemoverParticipante" class="full-width" type="button">Remover</button>
-        </div>
-      </div>
+                <div class="card">
+                    <h3>Lutadores</h3>
+                    <div id="editF"></div>
+                    <button class="btn" id="btnNomes" onclick="salvaLutadores()">
+                        Salvar nomes
+                    </button>
+                </div>
 
-      <div id="msgAdm" class="msg"></div>
-    </section>
-  </main>
+                <div class="card">
+                    <h3>Quem venceu?</h3>
+                    <div id="venc"></div>
+                </div>
 
-  <script src="app.js"></script>
+                <div class="card">
+                    <h3>Participantes</h3>
+                    <div id="listaP" class="small">Carregando...</div>
+                </div>
+
+                <button class="btn ghost" onclick="sairAdmin()">
+                    Sair do modo admin
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast"></div>
 </body>
 </html>
