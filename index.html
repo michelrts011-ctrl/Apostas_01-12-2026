@@ -3,113 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#d62828">
-    <title>Apostas das Lutas 🥊</title>
+    <meta name="theme-color" content="#101014">
+
+    <title>Fight Night · Apostas das Lutas</title>
+
     <link rel="stylesheet" href="assets/css/style.css">
     <script src="assets/js/script.js" defer></script>
 </head>
-<body>
-    <div id="offline" class="hide">📡 Sem conexão. Tentando de novo...</div>
 
-    <main>
-        <header>
-            <h1>🥊 Apostas das Lutas</h1>
-            <p class="sub">Só pra zoar · 1 ponto por vencedor acertado</p>
+<body>
+    <div id="offline" class="offline-banner hide" role="status">
+        Sem conexão. Tentando reconectar...
+    </div>
+
+    <main class="app-shell">
+        <header class="site-header">
+            <div class="brand-lockup">
+                <span class="brand-mark" aria-hidden="true">FN</span>
+                <div>
+                    <span class="eyebrow">Evento entre amigos</span>
+                    <h1>FIGHT <span>NIGHT</span></h1>
+                </div>
+            </div>
+
+            <p class="sub">
+                Palpites, rivalidade e resenha.
+                <strong>1 ponto por acerto.</strong>
+            </p>
             <span id="status" class="badge off">Carregando</span>
         </header>
 
-        <nav class="tabs" role="tablist">
-            <button id="t1" class="on" onclick="tab(1)">🎯 Apostar</button>
-            <button id="t2" onclick="tab(2)">🏆 Ranking</button>
-            <button id="t3" onclick="tab(3)">⚙️ Admin</button>
+        <nav class="tabs" role="tablist" aria-label="Navegação principal">
+            <button id="t1" class="tab on" type="button" data-tab="1" role="tab" aria-controls="s1">
+                <span>01</span> Palpites
+            </button>
+            <button id="t2" class="tab" type="button" data-tab="2" role="tab" aria-controls="s2">
+                <span>02</span> Ranking
+            </button>
+            <button id="t3" class="tab" type="button" data-tab="3" role="tab" aria-controls="s3">
+                <span>03</span> Admin
+            </button>
         </nav>
 
-        <section id="s1">
-            <div id="loading1">
-                <div class="skel"></div>
-                <div class="skel"></div>
-                <div class="skel"></div>
+        <section id="s1" class="section-panel" role="tabpanel" aria-labelledby="t1">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">Card de lutas</span>
+                    <h2>Faça seus palpites</h2>
+                </div>
+                <div class="section-number">01 / Card</div>
             </div>
 
-            <div id="formAposta" class="hide fade">
-                <div class="card">
-                    <h3>Quem é você?</h3>
-                    <input id="nome" placeholder="Seu nome" maxlength="30"
-                        autocomplete="off" oninput="valida()">
-                    <input id="pin" placeholder="PIN de 4 números (você escolhe)"
-                        inputmode="numeric" maxlength="4" type="password"
-                        oninput="this.value=this.value.replace(/\D/g,'');valida()">
+            <div id="loading1" class="loading-list" aria-label="Carregando lutadores">
+                <div class="skeleton"></div>
+                <div class="skeleton"></div>
+                <div class="skeleton"></div>
+            </div>
+
+            <div id="formAposta" class="fade hide">
+                <div class="card profile-card">
+                    <div class="card-heading">
+                        <span class="heading-icon" aria-hidden="true">✦</span>
+                        <h3>Identificação do participante</h3>
+                    </div>
+
+                    <div class="profile-fields">
+                        <label for="nome">Seu nome</label>
+                        <input
+                            id="nome"
+                            type="text"
+                            placeholder="Como você quer aparecer no ranking?"
+                            maxlength="30"
+                            autocomplete="off"
+                        >
+
+                        <label for="pin">PIN pessoal</label>
+                        <input
+                            id="pin"
+                            type="password"
+                            placeholder="4 números"
+                            inputmode="numeric"
+                            maxlength="4"
+                            autocomplete="off"
+                        >
+                    </div>
+
                     <p class="small">
-                        O PIN protege sua aposta. Pra mudar de ideia, use o mesmo nome e PIN.
+                        Use o mesmo nome e PIN para recuperar ou atualizar seus palpites.
                     </p>
-                    <button class="btn ghost" id="btnCarrega" onclick="carregaMinha()">
-                        ↩️ Carregar minha aposta
+                    <button id="btnCarrega" class="btn ghost" type="button">
+                        Recuperar palpites salvos
                     </button>
                 </div>
 
                 <div id="lutas"></div>
 
-                <button class="btn main" id="btnApostar" onclick="apostar()" disabled>
-                    Confirmar aposta
+                <button id="btnApostar" class="btn main" type="button" disabled>
+                    <span>Confirmar meus palpites</span>
+                    <span class="btn-arrow" aria-hidden="true">↗</span>
                 </button>
-                <p class="small center" id="dica"></p>
+                <p id="dica" class="small center"></p>
             </div>
 
-            <div id="fechado" class="card center hide">
-                <h3>Apostas encerradas</h3>
-                <p>Veja como está o ranking na aba 🏆</p>
+            <div id="fechado" class="card center hide closed-card">
+                <div class="closed-symbol" aria-hidden="true">✓</div>
+                <h3>Palpites encerrados</h3>
+                <p>O card está fechado. Confira o ranking e os resultados na próxima aba.</p>
             </div>
         </section>
 
-        <section id="s2" class="hide">
+        <section id="s2" class="section-panel hide" role="tabpanel" aria-labelledby="t2">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">Placar da galera</span>
+                    <h2>Ranking</h2>
+                </div>
+                <div class="section-number">02 / Score</div>
+            </div>
+
             <div id="resultados"></div>
-            <div class="card" id="rank">
-                <div class="skel"></div>
+            <div id="rank" class="card ranking-card">
+                <div class="skeleton"></div>
             </div>
         </section>
 
-        <section id="s3" class="hide">
-            <div id="loginAdm" class="card">
-                <h3>Área do organizador</h3>
-                <input id="admpw" type="password" placeholder="Senha de admin"
-                    onkeydown="if(event.key==='Enter')entrarAdmin()">
-                <button class="btn main" id="btnAdm" onclick="entrarAdmin()">
-                    Entrar
-                </button>
-                <p class="small" id="dicaAdm"></p>
+        <section id="s3" class="section-panel hide" role="tabpanel" aria-labelledby="t3">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">Controle do evento</span>
+                    <h2>Organizador</h2>
+                </div>
+                <div class="section-number">03 / Admin</div>
             </div>
 
-            <div id="painel" class="hide fade">
+            <div id="loginAdm" class="card admin-login">
+                <div class="card-heading">
+                    <span class="heading-icon" aria-hidden="true">⌘</span>
+                    <h3>Acesso restrito</h3>
+                </div>
+
+                <input
+                    id="admpw"
+                    type="password"
+                    placeholder="Senha de administrador"
+                    autocomplete="current-password"
+                >
+                <button id="btnAdm" class="btn main" type="button">
+                    Entrar no painel
+                    <span class="btn-arrow" aria-hidden="true">↗</span>
+                </button>
+                <p id="dicaAdm" class="small"></p>
+            </div>
+
+            <div id="painel" class="hide fade admin-panel">
                 <div class="card">
-                    <h3>Apostas</h3>
-                    <button class="btn" id="btnOpen" onclick="alternaApostas()"></button>
+                    <div class="card-heading">
+                        <span class="heading-icon" aria-hidden="true">◉</span>
+                        <h3>Status do evento</h3>
+                    </div>
+                    <button id="btnOpen" class="btn" type="button"></button>
                 </div>
 
                 <div class="card">
-                    <h3>Lutadores</h3>
+                    <div class="card-heading">
+                        <span class="heading-icon" aria-hidden="true">✎</span>
+                        <h3>Editar confrontos</h3>
+                    </div>
                     <div id="editF"></div>
-                    <button class="btn" id="btnNomes" onclick="salvaLutadores()">
-                        Salvar nomes
+                    <button id="btnNomes" class="btn main" type="button">
+                        Salvar alterações
+                        <span class="btn-arrow" aria-hidden="true">↗</span>
                     </button>
                 </div>
 
                 <div class="card">
-                    <h3>Quem venceu?</h3>
+                    <div class="card-heading">
+                        <span class="heading-icon" aria-hidden="true">🏆</span>
+                        <h3>Resultados oficiais</h3>
+                    </div>
                     <div id="venc"></div>
                 </div>
 
                 <div class="card">
-                    <h3>Participantes</h3>
+                    <div class="card-heading">
+                        <span class="heading-icon" aria-hidden="true">♟</span>
+                        <h3>Participantes</h3>
+                    </div>
                     <div id="listaP" class="small">Carregando...</div>
                 </div>
 
-                <button class="btn ghost" onclick="sairAdmin()">
-                    Sair do modo admin
+                <button id="btnSair" class="btn ghost" type="button">
+                    Sair do modo administrador
                 </button>
             </div>
         </section>
+
+        <footer class="site-footer">
+            <span>Fight Night <strong>•</strong> Private Picks</span>
+            <span>Feito para a resenha</span>
+        </footer>
     </main>
 
-    <div id="toast"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
