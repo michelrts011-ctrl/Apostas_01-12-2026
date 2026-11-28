@@ -1,7 +1,6 @@
 # Fight Night
 
-Interface estática para registrar palpites de um evento de luta e acompanhar
-o ranking compartilhado por várias pessoas.
+Plataforma apenas com intuito de entretenimento entre amigos. 
 
 ## Estrutura
 
